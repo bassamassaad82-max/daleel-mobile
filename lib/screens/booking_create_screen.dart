@@ -64,7 +64,7 @@ class _BookingCreateScreenState extends State<BookingCreateScreen> {
         child: ListView(
           children: [
             Text(widget.service.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            Text('\$${widget.service.priceUsd.toStringAsFixed(2)}${widget.service.isHourlyRate ? "/hr" : ""}'),
+            Text(widget.service.priceUsd <= 0 ? 'السعر عند التواصل · Contact for price' : '\$${widget.service.priceUsd.toStringAsFixed(2)}${widget.service.isHourlyRate ? "/hr" : ""}'),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               value: _locationChoice,
@@ -94,7 +94,6 @@ class _BookingCreateScreenState extends State<BookingCreateScreen> {
               decoration: const InputDecoration(labelText: 'Payment method', border: OutlineInputBorder()),
               items: const [
                 DropdownMenuItem(value: 'Cash', child: Text('Cash (pay on-site)')),
-                DropdownMenuItem(value: 'Wallet', child: Text('In-app wallet balance')),
                 DropdownMenuItem(value: 'OmtDirect', child: Text('OMT transfer')),
                 DropdownMenuItem(value: 'WhishDirect', child: Text('Whish Money transfer')),
               ],

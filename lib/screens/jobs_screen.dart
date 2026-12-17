@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart' as pkg_provider;
 import 'package:url_launcher/url_launcher.dart';
 import '../auth_state.dart';
 import '../config.dart';
 import '../models/models.dart';
+import '../phone_utils.dart';
 
 const List<String> _jobTypes = ['FullTime', 'PartTime', 'Internship', 'Freelance', 'Temporary'];
 
@@ -183,8 +185,8 @@ class JobDetailsScreen extends StatelessWidget {
             children: [
               if (job.contactWhatsApp != null)
                 ElevatedButton.icon(
-                  onPressed: () => _open('https://wa.me/${job.contactWhatsApp!.replaceAll('+', '')}'),
-                  icon: const Icon(Icons.chat),
+                  onPressed: () => _open('https://wa.me/${whatsAppNumber(job.contactWhatsApp)}'),
+                  icon: const FaIcon(FontAwesomeIcons.whatsapp),
                   label: const Text('WhatsApp'),
                   style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
                 ),

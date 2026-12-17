@@ -1,54 +1,66 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart' as pkg_provider;
 import '../auth_state.dart';
+import '../listing_kind.dart';
+import '../phone_utils.dart';
 import '../services/api_service.dart';
-import 'search_screen.dart';
+import '../widgets/whatsapp_button.dart';
+import 'home_screen.dart';
+import 'login_screen.dart';
 
+/// Three fields: name, phone, password (email only for people without a phone number).
+/// [next] is what they came to add: after sign-up they land directly on that form.
+/// Every new account is a plain Client; the right role is added when the first listing is saved.
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  final ListingKind? next;
+  const RegisterScreen({super.key, this.next});
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  final _fullNameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _cityController = TextEditingController();
-  final _areaController = TextEditingController();
-  final _latController = TextEditingController();
-  final _lngController = TextEditingController();
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
 
-  String _role = 'Client';
+  bool _useEmail = false;
+  bool _showPassword = false;
   bool _loading = false;
   String? _error;
 
+  @override
+  void dispose() {
+    for (final c in [_name, _phone, _email, _password]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
   Future<void> _submit() async {
+    if (_loading || !_form.currentState!.validate()) return;
     setState(() {
       _loading = true;
       _error = null;
     });
+    final auth = pkg_provider.Provider.of<AuthState>(context, listen: false);
+    final navigator = Navigator.of(context);
     try {
-      final auth = pkg_provider.Provider.of<AuthState>(context, listen: false);
       final response = await ApiService().register(
-        fullName: _fullNameController.text.trim(),
-        email: _emailController.text.trim(),
-        phoneNumber: _phoneController.text.trim(),
-        password: _passwordController.text,
-        role: _role,
-        city: _role == 'Provider' ? _cityController.text.trim() : null,
-        area: _role == 'Provider' ? _areaController.text.trim() : null,
-        latitude: _role == 'Provider' ? double.tryParse(_latController.text) : null,
-        longitude: _role == 'Provider' ? double.tryParse(_lngController.text) : null,
+        firstName: _name.text.trim(),
+        lastName: '',
+        email: _useEmail ? _email.text.trim() : null,
+        phoneNumber: _useEmail ? null : toLatinDigits(_phone.text).trim(),
+        password: _password.text,
+        role: 'Client',
       );
       await auth.setFromAuthResponse(response);
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const SearchScreen()));
+      openAfterSignIn(navigator, auth, widget.next);
     } on ApiException catch (e) {
-      setState(() => _error = e.message);
-    } catch (e) {
-      setState(() => _error = 'Could not reach the server. Check ApiConfig.baseUrl in config.dart.');
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'تعذر الوصول إلى الخادم. يرجى المحاولة مرة أخرى.\nCould not reach the server. Please try again.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -56,54 +68,123 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Create an account')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DropdownButtonFormField<String>(
-              value: _role,
-              decoration: const InputDecoration(labelText: 'I am a', border: OutlineInputBorder()),
-              items: const [
-                DropdownMenuItem(value: 'Client', child: Text('Client (I need a provider)')),
-                DropdownMenuItem(value: 'Provider', child: Text('Provider (I offer services)')),
-              ],
-              onChanged: (v) => setState(() => _role = v ?? 'Client'),
+    const label = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
+    const gap = SizedBox(height: 18);
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('أنشئ حسابك')),
+        body: SafeArea(
+          child: Form(
+            key: _form,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.next != null)
+                    Text('الخطوة 1 من 2 · ${widget.next!.stepAr}',
+                        style: const TextStyle(color: Color(0xFF0F766E), fontWeight: FontWeight.w600, fontSize: 15)),
+                  const Text('ثلاث معلومات فقط، ومجاني', style: TextStyle(color: Color(0xFF52606F), fontSize: 15)),
+                  gap,
+                  const Text('الاسم الكامل', style: label),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _name,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.name],
+                    decoration: const InputDecoration(border: OutlineInputBorder()),
+                    validator: (v) => (v ?? '').trim().isEmpty ? 'اكتب اسمك' : null,
+                  ),
+                  gap,
+                  if (!_useEmail) ...[
+                    const Text('رقم الهاتف (واتساب)', style: label),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _phone,
+                      keyboardType: TextInputType.phone,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.telephoneNumber],
+                      decoration: const InputDecoration(
+                        hintText: '03 123 456',
+                        helperText: 'به تسجّل الدخول، وعليه يتواصل معك الزبائن',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (v) => whatsAppNumber(v).length < 10 ? 'اكتب رقم هاتف صحيحاً' : null,
+                    ),
+                  ] else ...[
+                    const Text('البريد الإلكتروني', style: label),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.email],
+                      decoration: const InputDecoration(border: OutlineInputBorder()),
+                      validator: (v) => (v ?? '').contains('@') ? null : 'اكتب بريداً صحيحاً',
+                    ),
+                  ],
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      onPressed: () => setState(() => _useEmail = !_useEmail),
+                      child: Text(_useEmail ? 'استخدم رقم الهاتف' : 'ليس لديك رقم؟ استخدم البريد الإلكتروني'),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text('كلمة المرور', style: label),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    controller: _password,
+                    obscureText: !_showPassword,
+                    onFieldSubmitted: (_) => _submit(),
+                    decoration: InputDecoration(
+                      helperText: '9 أحرف أو أرقام على الأقل',
+                      border: const OutlineInputBorder(),
+                      suffixIcon: TextButton(
+                        onPressed: () => setState(() => _showPassword = !_showPassword),
+                        child: Text(_showPassword ? 'إخفاء' : 'إظهار'),
+                      ),
+                    ),
+                    validator: (v) => (v ?? '').length < 9 ? 'كلمة المرور قصيرة: 9 أحرف أو أرقام على الأقل' : null,
+                  ),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Text(_error!, style: const TextStyle(color: Color(0xFFB42318), fontSize: 15)),
+                    ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: _loading ? null : _submit,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF0F766E),
+                      minimumSize: const Size.fromHeight(54),
+                      textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                    ),
+                    child: Text(_loading ? 'لحظة من فضلك...' : (widget.next == null ? 'إنشاء حساب' : 'متابعة')),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () => Navigator.of(context)
+                        .pushReplacement(MaterialPageRoute(builder: (_) => LoginScreen(next: widget.next))),
+                    child: const Text('لديك حساب؟ سجّل الدخول'),
+                  ),
+                  TextButton(
+                    onPressed: () => WhatsAppButton.openChat('مرحباً، أحتاج مساعدة في إنشاء حساب على حاجتك'),
+                    child: const Text('بحاجة لمساعدة؟ راسلنا على واتساب'),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
-            TextField(controller: _fullNameController, decoration: const InputDecoration(labelText: 'Full name', border: OutlineInputBorder())),
-            const SizedBox(height: 12),
-            TextField(controller: _emailController, decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder()), keyboardType: TextInputType.emailAddress),
-            const SizedBox(height: 12),
-            TextField(controller: _phoneController, decoration: const InputDecoration(labelText: 'Phone number', border: OutlineInputBorder()), keyboardType: TextInputType.phone),
-            const SizedBox(height: 12),
-            TextField(controller: _passwordController, decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder()), obscureText: true),
-            if (_role == 'Provider') ...[
-              const Divider(height: 32),
-              const Text('Providers must set a base location to appear in nearby search.'),
-              const SizedBox(height: 8),
-              TextField(controller: _cityController, decoration: const InputDecoration(labelText: 'City', border: OutlineInputBorder())),
-              const SizedBox(height: 12),
-              TextField(controller: _areaController, decoration: const InputDecoration(labelText: 'Area / neighborhood', border: OutlineInputBorder())),
-              const SizedBox(height: 12),
-              TextField(controller: _latController, decoration: const InputDecoration(labelText: 'Latitude (e.g. 34.4346)', border: OutlineInputBorder()), keyboardType: TextInputType.number),
-              const SizedBox(height: 12),
-              TextField(controller: _lngController, decoration: const InputDecoration(labelText: 'Longitude (e.g. 35.8362)', border: OutlineInputBorder()), keyboardType: TextInputType.number),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(_error!, style: const TextStyle(color: Colors.red)),
-            ],
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: _loading ? null : _submit,
-              child: _loading ? const CircularProgressIndicator() : const Text('Create account'),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// After sign-up or log-in: Home underneath (so Back works), then the form they came for.
+void openAfterSignIn(NavigatorState navigator, AuthState auth, ListingKind? next) {
+  navigator.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const HomeScreen()), (route) => false);
+  if (next != null) navigator.push(MaterialPageRoute(builder: (_) => next.addScreen(auth)));
 }

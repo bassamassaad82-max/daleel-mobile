@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart' as pkg_provider;
 import 'package:url_launcher/url_launcher.dart';
@@ -109,7 +110,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget build(BuildContext context) {
     final auth = pkg_provider.Provider.of<AuthState>(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Explore Tripoli')),
+      appBar: AppBar(title: const Text('Explore Tripoli & North Lebanon')),
       floatingActionButton: auth.isAdmin
           ? FloatingActionButton(onPressed: () => _addOrEdit(), child: const Icon(Icons.add))
           : null,
@@ -225,10 +226,52 @@ class _PlaceDetailsSheet extends StatelessWidget {
   final Place place;
   const _PlaceDetailsSheet({required this.place});
 
-  Future<void> _openMaps() async {
-    if (place.latitude == null || place.longitude == null) return;
+  Future<void> _launchGoogleMaps() async {
     final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=${place.latitude},${place.longitude}');
     await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  // maps.apple.com links open the native Apple Maps app on iPhone/iPad
+  // (App Review guideline 4 asks for this option on iOS).
+  Future<void> _launchAppleMaps() async {
+    final name = Uri.encodeComponent(place.name);
+    final uri = Uri.parse('https://maps.apple.com/?ll=${place.latitude},${place.longitude}&q=$name');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _openMaps(BuildContext context) async {
+    if (place.latitude == null || place.longitude == null) return;
+    // Android: go straight to Google Maps. iOS: let the user pick Apple Maps or Google Maps.
+    if (!Platform.isIOS) {
+      await _launchGoogleMaps();
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.map_outlined),
+              title: const Text('Open in Apple Maps'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _launchAppleMaps();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.public),
+              title: const Text('Open in Google Maps'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _launchGoogleMaps();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _call() async {
@@ -260,7 +303,7 @@ class _PlaceDetailsSheet extends StatelessWidget {
           Text('${_categoryLabels[place.category] ?? place.category} · ${place.area}'),
           const SizedBox(height: 12),
           Wrap(spacing: 8, children: [
-            if (place.latitude != null) OutlinedButton.icon(onPressed: _openMaps, icon: const Icon(Icons.map), label: const Text('Directions')),
+            if (place.latitude != null) OutlinedButton.icon(onPressed: () => _openMaps(context), icon: const Icon(Icons.map), label: const Text('Directions')),
             if (place.phoneNumber != null) OutlinedButton.icon(onPressed: _call, icon: const Icon(Icons.call), label: const Text('Call')),
           ]),
           const SizedBox(height: 16),

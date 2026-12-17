@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../models/models.dart';
+import '../screens/ad_details_screen.dart';
 
 /// Auto-rotating banner carousel shown at the top of the home/search screen.
 /// Read-only - ads are entered exclusively via the web admin panel. Tapping a
-/// banner opens its LinkUrl (if set) in an external browser.
+/// banner opens its in-platform details page (AdDetailsScreen) - name,
+/// address, description and a photo gallery - instead of jumping straight to
+/// an external LinkUrl (LinkUrl is still offered there as a secondary
+/// "Visit website" button).
 class AdBanner extends StatefulWidget {
   final List<AdItem> ads;
   const AdBanner({super.key, required this.ads});
@@ -38,10 +41,8 @@ class _AdBannerState extends State<AdBanner> {
     super.dispose();
   }
 
-  Future<void> _open(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  void _open(BuildContext context, AdItem ad) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => AdDetailsScreen(ad: ad)));
   }
 
   @override
@@ -58,7 +59,7 @@ class _AdBannerState extends State<AdBanner> {
             itemBuilder: (context, index) {
               final ad = widget.ads[index];
               return GestureDetector(
-                onTap: ad.linkUrl != null && ad.linkUrl!.isNotEmpty ? () => _open(ad.linkUrl!) : null,
+                onTap: () => _open(context, ad),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   child: ClipRRect(

@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "1042060009914",
+    "project_id": "ajtak-57ce3",
+    "storage_bucket": "ajtak-57ce3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1042060009914:android:d5fbc289b55add72e27d83",
+        "android_client_info": {
+          "package_name": "com.tripocode.hajtak"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDL6gSA6AmnSwKRGt2shORJ2JJddrrnxDY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1042060009914:android:25af41efbc533837e27d83",
+        "android_client_info": {
+          "package_name": "hajtak.tripocode"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDL6gSA6AmnSwKRGt2shORJ2JJddrrnxDY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,5 +1,5 @@
 // ============================================================================
-// Points the app at the published backend (https://daleel.tripocode.com), so
+// Points the app at the published backend (https://www.7ajtak.com), so
 // the app works from any Android emulator/physical phone/network, not just
 // your dev machine's LAN. No cleartext/network-security-config exceptions
 // needed since this is a real https:// domain with a valid certificate.
@@ -13,5 +13,12 @@
 //   - iOS simulator (Mac only) -> 'http://localhost:52034' works directly
 // ============================================================================
 class ApiConfig {
-  static const String baseUrl = 'https://daleel.tripocode.com';
+  static const String baseUrl = 'https://www.7ajtak.com';
+
+  /// Full address of a picture. The server may send only the path ("/uploads/..."),
+  /// which a browser understands but the app does not.
+  static String? image(String? url) {
+    if (url == null || url.isEmpty) return null;
+    return url.startsWith('http') ? url : '$baseUrl$url';
+  }
 }

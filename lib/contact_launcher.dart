@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'phone_utils.dart';
 
 /// Shared "Call" / "WhatsApp" buttons for a provider, used on both the search
 /// results list and the provider details screen. Lets a client skip the
@@ -21,7 +23,7 @@ class ContactButtons extends StatelessWidget {
   }
 
   Future<void> _whatsapp(BuildContext context) async {
-    final uri = Uri.parse('https://wa.me/$_digitsOnly');
+    final uri = Uri.parse('https://wa.me/${whatsAppNumber(phoneNumber)}');
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open WhatsApp.')));
@@ -37,7 +39,7 @@ class ContactButtons extends StatelessWidget {
       children: [
         IconButton.filledTonal(
           onPressed: () => _whatsapp(context),
-          icon: const Icon(Icons.chat, color: Colors.green),
+          icon: const FaIcon(FontAwesomeIcons.whatsapp, color: Colors.green),
           tooltip: 'WhatsApp',
         ),
         const SizedBox(width: 4),

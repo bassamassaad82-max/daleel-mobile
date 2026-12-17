@@ -24,6 +24,8 @@ class ProviderSearchResult {
   final int totalReviews;
   final bool isVerified;
   final bool isAvailableNow;
+  final List<String> categoryNames;
+  final List<String> categoryNamesAr;
 
   ProviderSearchResult({
     required this.providerProfileId,
@@ -37,6 +39,8 @@ class ProviderSearchResult {
     required this.totalReviews,
     required this.isVerified,
     required this.isAvailableNow,
+    this.categoryNames = const [],
+    this.categoryNamesAr = const [],
   });
 
   factory ProviderSearchResult.fromJson(Map<String, dynamic> json) => ProviderSearchResult(
@@ -51,6 +55,8 @@ class ProviderSearchResult {
         totalReviews: json['totalReviews'] ?? 0,
         isVerified: json['isVerified'] ?? false,
         isAvailableNow: json['isAvailableNow'] ?? false,
+        categoryNames: (json['categoryNames'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+        categoryNamesAr: (json['categoryNamesAr'] as List?)?.map((e) => e.toString()).toList() ?? const [],
       );
 }
 
@@ -95,6 +101,7 @@ class ProviderDetails {
   final bool isVerified;
   final bool isAvailableNow;
   final List<ProviderServiceItem> services;
+  final List<ProviderReviewItem> reviews;
 
   ProviderDetails({
     required this.providerProfileId,
@@ -110,6 +117,7 @@ class ProviderDetails {
     required this.isVerified,
     required this.isAvailableNow,
     required this.services,
+    this.reviews = const [],
   });
 
   factory ProviderDetails.fromJson(Map<String, dynamic> json) => ProviderDetails(
@@ -128,6 +136,21 @@ class ProviderDetails {
         services: (json['services'] as List? ?? [])
             .map((e) => ProviderServiceItem.fromJson(e))
             .toList(),
+        reviews: (json['reviews'] as List? ?? []).map((e) => ProviderReviewItem.fromJson(e)).toList(),
+      );
+}
+
+class ProviderReviewItem {
+  final String name;
+  final int rating;
+  final String? comment;
+  final DateTime? createdAtUtc;
+  ProviderReviewItem({required this.name, required this.rating, this.comment, this.createdAtUtc});
+  factory ProviderReviewItem.fromJson(Map<String, dynamic> json) => ProviderReviewItem(
+        name: json['name'] ?? '',
+        rating: json['rating'] ?? 0,
+        comment: json['comment'],
+        createdAtUtc: DateTime.tryParse(json['createdAtUtc'] ?? ''),
       );
 }
 
@@ -235,32 +258,59 @@ class NewsItem {
       );
 }
 
+/// One photo in an ad's gallery (e.g. photos of a restaurant's offers).
+/// Only populated when fetched via ApiService.adDetails, not in the banner list.
+class AdPhotoItem {
+  final int id;
+  final String url;
+  final String? caption;
+
+  AdPhotoItem({required this.id, required this.url, this.caption});
+
+  factory AdPhotoItem.fromJson(Map<String, dynamic> json) => AdPhotoItem(
+        id: json['id'],
+        url: json['url'] ?? '',
+        caption: json['caption'],
+      );
+}
+
 /// Banner advertisement, shown in a home-screen carousel. Read-only from the
 /// mobile app - advertisers are entered exclusively via the web admin panel.
+/// Tapping a banner opens AdDetailsScreen (in-platform page with name/address/
+/// description/photo gallery) instead of launching linkUrl directly - linkUrl
+/// is kept as an optional secondary "Visit website" button on that screen.
 class AdItem {
   final int id;
   final String title;
   final String? description;
+  final String? address;
   final String imageUrl;
   final String? linkUrl;
   final int orderNum;
+  final List<AdPhotoItem> photos;
 
   AdItem({
     required this.id,
     required this.title,
     this.description,
+    this.address,
     required this.imageUrl,
     this.linkUrl,
     required this.orderNum,
+    this.photos = const [],
   });
 
   factory AdItem.fromJson(Map<String, dynamic> json) => AdItem(
         id: json['id'],
         title: json['title'] ?? '',
         description: json['description'],
+        address: json['address'],
         imageUrl: json['imageUrl'] ?? '',
         linkUrl: json['linkUrl'],
         orderNum: json['orderNum'] ?? 0,
+        photos: (json['photos'] as List<dynamic>? ?? [])
+            .map((e) => AdPhotoItem.fromJson(e as Map<String, dynamic>))
+            .toList(),
       );
 }
 
@@ -341,6 +391,7 @@ class RentalListing {
   final String? amenitiesText;
   final String? coverImageUrl;
   final String hostName;
+  final String? hostPhone; // for WhatsApp/Call - in-app booking is paused, contact is direct
   final List<PlacePhotoItem> photos; // reuses the same {id,url,caption} shape
   final List<RentalUnavailableRange> unavailableRanges;
 
@@ -361,6 +412,7 @@ class RentalListing {
     this.amenitiesText,
     this.coverImageUrl,
     required this.hostName,
+    this.hostPhone,
     this.photos = const [],
     this.unavailableRanges = const [],
   });
@@ -382,6 +434,7 @@ class RentalListing {
         amenitiesText: json['amenitiesText'],
         coverImageUrl: json['coverImageUrl'],
         hostName: json['hostName'] ?? '',
+        hostPhone: json['hostPhone'],
         photos: (json['photos'] as List? ?? []).map((e) => PlacePhotoItem.fromJson(e)).toList(),
         unavailableRanges: (json['unavailableRanges'] as List? ?? [])
             .map((e) => RentalUnavailableRange.fromJson(e))
@@ -451,6 +504,491 @@ class RentalBookingItem {
       );
 }
 
+/// Admin-managed brand/model, used to populate filter and listing-form
+/// dropdowns for the "Buy & Sell Cars" section.
+class CarBrand {
+  final int id;
+  final String name;
+  final List<CarModelItem> models;
+
+  CarBrand({required this.id, required this.name, this.models = const []});
+
+  factory CarBrand.fromJson(Map<String, dynamic> json) => CarBrand(
+        id: json['id'],
+        name: json['name'] ?? '',
+        models: (json['models'] as List? ?? []).map((e) => CarModelItem.fromJson(e)).toList(),
+      );
+}
+
+class CarModelItem {
+  final int id;
+  final String name;
+
+  CarModelItem({required this.id, required this.name});
+
+  factory CarModelItem.fromJson(Map<String, dynamic> json) => CarModelItem(
+        id: json['id'],
+        name: json['name'] ?? '',
+      );
+}
+
+/// A car-for-sale listing ("Buy & Sell Cars" - Daleel's OLX-style section).
+/// Full create/edit parity is supported on mobile for Sellers, unlike Stays
+/// where listing management stays web-only - see SellerCarsApiController.
+class CarListingItem {
+  final int id;
+  final int carBrandId;
+  final String brandName;
+  final int carModelId;
+  final String modelName;
+  final int year;
+  final int mileageKm;
+  final double priceUsd;
+  final String condition; // enum name as string, e.g. "Used"
+  final String transmission; // e.g. "Automatic"
+  final String fuel; // e.g. "Petrol"
+  final String? color;
+  final String area;
+  final String? description;
+  final String? contactPhone;
+  final String? contactWhatsApp;
+  final String? coverImageUrl;
+  final bool isApproved;
+  final bool isPublished;
+  final bool isSold;
+  final String sellerName;
+  final List<PlacePhotoItem> photos; // reuses the same {id,url,caption} shape
+
+  CarListingItem({
+    required this.id,
+    required this.carBrandId,
+    required this.brandName,
+    required this.carModelId,
+    required this.modelName,
+    required this.year,
+    required this.mileageKm,
+    required this.priceUsd,
+    required this.condition,
+    required this.transmission,
+    required this.fuel,
+    this.color,
+    required this.area,
+    this.description,
+    this.contactPhone,
+    this.contactWhatsApp,
+    this.coverImageUrl,
+    required this.isApproved,
+    required this.isPublished,
+    required this.isSold,
+    required this.sellerName,
+    this.photos = const [],
+  });
+
+  factory CarListingItem.fromJson(Map<String, dynamic> json) => CarListingItem(
+        id: json['id'],
+        carBrandId: json['carBrandId'],
+        brandName: json['brandName'] ?? '',
+        carModelId: json['carModelId'],
+        modelName: json['modelName'] ?? '',
+        year: json['year'] ?? 0,
+        mileageKm: json['mileageKm'] ?? 0,
+        priceUsd: (json['priceUsd'] as num?)?.toDouble() ?? 0,
+        condition: json['condition']?.toString() ?? '',
+        transmission: json['transmission']?.toString() ?? '',
+        fuel: json['fuel']?.toString() ?? '',
+        color: json['color'],
+        area: json['area'] ?? '',
+        description: json['description'],
+        contactPhone: json['contactPhone'],
+        contactWhatsApp: json['contactWhatsApp'],
+        coverImageUrl: json['coverImageUrl'],
+        isApproved: json['isApproved'] ?? false,
+        isPublished: json['isPublished'] ?? false,
+        isSold: json['isSold'] ?? false,
+        sellerName: json['sellerName'] ?? '',
+        photos: (json['photos'] as List? ?? []).map((e) => PlacePhotoItem.fromJson(e)).toList(),
+      );
+}
+
+class MarketplaceCategory {
+  final int id;
+  final String name;
+  final String nameAr;
+  final List<MarketplaceSubCategoryItem> subCategories;
+
+  MarketplaceCategory({required this.id, required this.name, this.nameAr = '', this.subCategories = const []});
+
+  factory MarketplaceCategory.fromJson(Map<String, dynamic> json) => MarketplaceCategory(
+        id: json['id'],
+        name: json['name'] ?? '',
+        nameAr: json['nameAr'] ?? '',
+        subCategories: (json['subCategories'] as List? ?? []).map((e) => MarketplaceSubCategoryItem.fromJson(e)).toList(),
+      );
+}
+
+class MarketplaceSubCategoryItem {
+  final int id;
+  final String name;
+  final String nameAr;
+
+  MarketplaceSubCategoryItem({required this.id, required this.name, this.nameAr = ''});
+
+  factory MarketplaceSubCategoryItem.fromJson(Map<String, dynamic> json) => MarketplaceSubCategoryItem(
+        id: json['id'],
+        name: json['name'] ?? '',
+        nameAr: json['nameAr'] ?? '',
+      );
+}
+
+/// A general classifieds item for sale (mobiles/accessories, electronics/home
+/// appliances, furniture & decor, pets, etc - see MarketplaceCategory). Full
+/// create/edit parity is supported on mobile for Sellers, same as Cars - see
+/// SellerMarketplaceApiController. Uses the SAME "Seller" role as Cars.
+class MarketplaceListingItem {
+  final int id;
+  final int marketplaceCategoryId;
+  final String categoryName;
+  final int marketplaceSubCategoryId;
+  final String subCategoryName;
+  final String title;
+  final String? titleAr;
+  final String condition; // enum name as string, e.g. "Used"
+  final double priceUsd;
+  final String area;
+  final String? description;
+  final String? contactPhone;
+  final String? contactWhatsApp;
+  final String? coverImageUrl;
+  final bool isApproved;
+  final bool isPublished;
+  final bool isSold;
+  final String sellerName;
+  final List<PlacePhotoItem> photos; // reuses the same {id,url,caption} shape
+
+  MarketplaceListingItem({
+    required this.id,
+    required this.marketplaceCategoryId,
+    required this.categoryName,
+    required this.marketplaceSubCategoryId,
+    required this.subCategoryName,
+    required this.title,
+    this.titleAr,
+    required this.condition,
+    required this.priceUsd,
+    required this.area,
+    this.description,
+    this.contactPhone,
+    this.contactWhatsApp,
+    this.coverImageUrl,
+    required this.isApproved,
+    required this.isPublished,
+    required this.isSold,
+    required this.sellerName,
+    this.photos = const [],
+  });
+
+  factory MarketplaceListingItem.fromJson(Map<String, dynamic> json) => MarketplaceListingItem(
+        id: json['id'],
+        marketplaceCategoryId: json['marketplaceCategoryId'],
+        categoryName: json['categoryName'] ?? '',
+        marketplaceSubCategoryId: json['marketplaceSubCategoryId'],
+        subCategoryName: json['subCategoryName'] ?? '',
+        title: json['title'] ?? '',
+        titleAr: json['titleAr'],
+        condition: json['condition']?.toString() ?? '',
+        priceUsd: (json['priceUsd'] as num?)?.toDouble() ?? 0,
+        area: json['area'] ?? '',
+        description: json['description'],
+        contactPhone: json['contactPhone'],
+        contactWhatsApp: json['contactWhatsApp'],
+        coverImageUrl: json['coverImageUrl'],
+        isApproved: json['isApproved'] ?? false,
+        isPublished: json['isPublished'] ?? false,
+        isSold: json['isSold'] ?? false,
+        sellerName: json['sellerName'] ?? '',
+        photos: (json['photos'] as List? ?? []).map((e) => PlacePhotoItem.fromJson(e)).toList(),
+      );
+}
+
+/// A property-for-sale-or-rent listing ("Buy/Rent Properties"). Full
+/// create/edit parity is supported on mobile for Agents, same as Cars/Sellers
+/// - see AgentPropertiesApiController.
+class PropertyListingItem {
+  final int id;
+  final String listingType; // "ForSale" | "ForRent"
+  final String kind; // e.g. "Apartment", "House", "Land", "Office", "Shop", "Warehouse", "Chalet"
+  final String title;
+  final String? titleAr;
+  final String? description;
+  final double priceUsd; // sale price, or monthly rent when listingType == "ForRent"
+  final int bedrooms;
+  final int bathrooms;
+  final int? areaSqm;
+  final String area;
+  final String? address;
+  final double? latitude;
+  final double? longitude;
+  final String? contactPhone;
+  final String? contactWhatsApp;
+  final String? coverImageUrl;
+  final bool isApproved;
+  final bool isPublished;
+  final bool isSold;
+  final String agentName;
+  final List<PlacePhotoItem> photos; // reuses the same {id,url,caption} shape
+
+  PropertyListingItem({
+    required this.id,
+    required this.listingType,
+    required this.kind,
+    required this.title,
+    this.titleAr,
+    this.description,
+    required this.priceUsd,
+    required this.bedrooms,
+    required this.bathrooms,
+    this.areaSqm,
+    required this.area,
+    this.address,
+    this.latitude,
+    this.longitude,
+    this.contactPhone,
+    this.contactWhatsApp,
+    this.coverImageUrl,
+    required this.isApproved,
+    required this.isPublished,
+    required this.isSold,
+    required this.agentName,
+    this.photos = const [],
+  });
+
+  factory PropertyListingItem.fromJson(Map<String, dynamic> json) => PropertyListingItem(
+        id: json['id'],
+        listingType: json['listingType']?.toString() ?? '',
+        kind: json['kind']?.toString() ?? '',
+        title: json['title'] ?? '',
+        titleAr: json['titleAr'],
+        description: json['description'],
+        priceUsd: (json['priceUsd'] as num?)?.toDouble() ?? 0,
+        bedrooms: json['bedrooms'] ?? 0,
+        bathrooms: json['bathrooms'] ?? 0,
+        areaSqm: json['areaSqm'],
+        area: json['area'] ?? '',
+        address: json['address'],
+        latitude: (json['latitude'] as num?)?.toDouble(),
+        longitude: (json['longitude'] as num?)?.toDouble(),
+        contactPhone: json['contactPhone'],
+        contactWhatsApp: json['contactWhatsApp'],
+        coverImageUrl: json['coverImageUrl'],
+        isApproved: json['isApproved'] ?? false,
+        isPublished: json['isPublished'] ?? false,
+        isSold: json['isSold'] ?? false,
+        agentName: json['agentName'] ?? '',
+        photos: (json['photos'] as List? ?? []).map((e) => PlacePhotoItem.fromJson(e)).toList(),
+      );
+}
+
+/// The logged-in provider's own profile ("My profile" screen) - editable
+/// twin of ProviderDetails, matching MyProviderProfileDto from
+/// ProviderProfileApiController. Ids on services/photos are included so the
+/// app can edit or delete a specific one.
+class MyProviderProfile {
+  final int providerProfileId;
+  final String bio;
+  final String city;
+  final String area;
+  final double latitude;
+  final double longitude;
+  final String locationMode; // e.g. "ProviderLocation" | "ClientHome"
+  final bool isAvailableNow;
+  final String? profilePhotoUrl;
+  final bool isVerified;
+  final List<MyProviderServiceItem> services;
+  final List<PlacePhotoItem> photos; // reuses the same {id,url,caption} shape
+
+  MyProviderProfile({
+    required this.providerProfileId,
+    required this.bio,
+    required this.city,
+    required this.area,
+    required this.latitude,
+    required this.longitude,
+    required this.locationMode,
+    required this.isAvailableNow,
+    this.profilePhotoUrl,
+    required this.isVerified,
+    this.services = const [],
+    this.photos = const [],
+  });
+
+  factory MyProviderProfile.fromJson(Map<String, dynamic> json) => MyProviderProfile(
+        providerProfileId: json['providerProfileId'],
+        bio: json['bio'] ?? '',
+        city: json['city'] ?? '',
+        area: json['area'] ?? '',
+        latitude: (json['latitude'] as num?)?.toDouble() ?? 0,
+        longitude: (json['longitude'] as num?)?.toDouble() ?? 0,
+        locationMode: json['locationMode']?.toString() ?? '',
+        isAvailableNow: json['isAvailableNow'] ?? false,
+        profilePhotoUrl: json['profilePhotoUrl'],
+        isVerified: json['isVerified'] ?? false,
+        services: (json['services'] as List? ?? []).map((e) => MyProviderServiceItem.fromJson(e)).toList(),
+        photos: (json['photos'] as List? ?? []).map((e) => PlacePhotoItem.fromJson(e)).toList(),
+      );
+}
+
+class MyProviderServiceItem {
+  final int id;
+  final int serviceCategoryId;
+  final String categoryName;
+  final String title;
+  final String? description;
+  final double priceUsd;
+  final bool isHourlyRate;
+
+  MyProviderServiceItem({
+    required this.id,
+    required this.serviceCategoryId,
+    required this.categoryName,
+    required this.title,
+    this.description,
+    required this.priceUsd,
+    required this.isHourlyRate,
+  });
+
+  factory MyProviderServiceItem.fromJson(Map<String, dynamic> json) => MyProviderServiceItem(
+        id: json['id'],
+        serviceCategoryId: json['serviceCategoryId'],
+        categoryName: json['categoryName'] ?? '',
+        title: json['title'] ?? '',
+        description: json['description'],
+        priceUsd: (json['priceUsd'] as num?)?.toDouble() ?? 0,
+        isHourlyRate: json['isHourlyRate'] ?? false,
+      );
+}
+
+/// A rental listing owned by the logged-in host ("My listings" screen) -
+/// editable twin of RentalListing, matching HostRentalListingDto from
+/// HostRentalsApiController. Includes IsApproved/IsPublished status and each
+/// blocked range's Id so the app can delete a specific one.
+class HostRentalListingItem {
+  final int id;
+  final String title;
+  final String? titleAr;
+  final String description;
+  final String propertyType;
+  final String area;
+  final String? address;
+  final double latitude;
+  final double longitude;
+  final double pricePerNightUsd;
+  final int maxGuests;
+  final int bedrooms;
+  final int bathrooms;
+  final String? amenitiesText;
+  final String? coverImageUrl;
+  final bool isApproved;
+  final bool isPublished;
+  final DateTime createdAtUtc;
+  final List<PlacePhotoItem> photos;
+  final List<HostRentalBlockedRangeItem> blockedRanges;
+
+  HostRentalListingItem({
+    required this.id,
+    required this.title,
+    this.titleAr,
+    required this.description,
+    required this.propertyType,
+    required this.area,
+    this.address,
+    required this.latitude,
+    required this.longitude,
+    required this.pricePerNightUsd,
+    required this.maxGuests,
+    required this.bedrooms,
+    required this.bathrooms,
+    this.amenitiesText,
+    this.coverImageUrl,
+    required this.isApproved,
+    required this.isPublished,
+    required this.createdAtUtc,
+    this.photos = const [],
+    this.blockedRanges = const [],
+  });
+
+  factory HostRentalListingItem.fromJson(Map<String, dynamic> json) => HostRentalListingItem(
+        id: json['id'],
+        title: json['title'] ?? '',
+        titleAr: json['titleAr'],
+        description: json['description'] ?? '',
+        propertyType: json['propertyType']?.toString() ?? '',
+        area: json['area'] ?? '',
+        address: json['address'],
+        latitude: (json['latitude'] as num?)?.toDouble() ?? 0,
+        longitude: (json['longitude'] as num?)?.toDouble() ?? 0,
+        pricePerNightUsd: (json['pricePerNightUsd'] as num?)?.toDouble() ?? 0,
+        maxGuests: json['maxGuests'] ?? 1,
+        bedrooms: json['bedrooms'] ?? 0,
+        bathrooms: json['bathrooms'] ?? 1,
+        amenitiesText: json['amenitiesText'],
+        coverImageUrl: json['coverImageUrl'],
+        isApproved: json['isApproved'] ?? false,
+        isPublished: json['isPublished'] ?? false,
+        createdAtUtc: DateTime.tryParse(json['createdAtUtc']?.toString() ?? '') ?? DateTime.now(),
+        photos: (json['photos'] as List? ?? []).map((e) => PlacePhotoItem.fromJson(e)).toList(),
+        blockedRanges:
+            (json['blockedRanges'] as List? ?? []).map((e) => HostRentalBlockedRangeItem.fromJson(e)).toList(),
+      );
+}
+
+class HostRentalBlockedRangeItem {
+  final int id;
+  final DateTime startDate;
+  final DateTime endDate;
+  final String? reason;
+
+  HostRentalBlockedRangeItem({
+    required this.id,
+    required this.startDate,
+    required this.endDate,
+    this.reason,
+  });
+
+  factory HostRentalBlockedRangeItem.fromJson(Map<String, dynamic> json) => HostRentalBlockedRangeItem(
+        id: json['id'],
+        startDate: DateTime.parse(json['startDate']),
+        endDate: DateTime.parse(json['endDate']),
+        reason: json['reason'],
+      );
+}
+
+/// A launch/platform sponsor, shown as a logo strip on the home screen.
+/// Read-only from the mobile app - sponsors are entered exclusively via the
+/// web admin panel.
+class SponsorItem {
+  final int id;
+  final String name;
+  final String logoUrl;
+  final String? websiteUrl;
+  final int orderNum;
+
+  SponsorItem({
+    required this.id,
+    required this.name,
+    required this.logoUrl,
+    this.websiteUrl,
+    required this.orderNum,
+  });
+
+  factory SponsorItem.fromJson(Map<String, dynamic> json) => SponsorItem(
+        id: json['id'],
+        name: json['name'] ?? '',
+        logoUrl: json['logoUrl'] ?? '',
+        websiteUrl: json['websiteUrl'],
+        orderNum: json['orderNum'] ?? 0,
+      );
+}
+
 class BookingItem {
   final int id;
   final String status; // enum name as string, e.g. "PendingAcceptance"
@@ -508,5 +1046,44 @@ class BookingItem {
         paymentStatus: json['paymentStatus']?.toString(),
         reviewRating: json['reviewRating'],
         reviewComment: json['reviewComment'],
+      );
+}
+
+/// One ad the logged-in user owns, in any vertical (Car/Marketplace/Property/
+/// Accommodation), with its view count. Mirrors the web MyAdRow - see
+/// MyAdsApiController.Mine().
+class MyAdItem {
+  final int id;
+  final String type; // "Car", "Marketplace", "Property", "Accommodation"
+  final String title;
+  final String? subTitle;
+  final String? coverImageUrl;
+  final int viewCount;
+  final bool isApproved;
+  final bool isPublished;
+  final bool isSold;
+
+  MyAdItem({
+    required this.id,
+    required this.type,
+    required this.title,
+    this.subTitle,
+    this.coverImageUrl,
+    required this.viewCount,
+    required this.isApproved,
+    required this.isPublished,
+    required this.isSold,
+  });
+
+  factory MyAdItem.fromJson(Map<String, dynamic> json) => MyAdItem(
+        id: json['id'],
+        type: json['type'] ?? '',
+        title: json['title'] ?? '',
+        subTitle: json['subTitle'],
+        coverImageUrl: json['coverImageUrl'],
+        viewCount: json['viewCount'] ?? 0,
+        isApproved: json['isApproved'] ?? false,
+        isPublished: json['isPublished'] ?? false,
+        isSold: json['isSold'] ?? false,
       );
 }

@@ -1,6 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required for the app to reach the API at all. Debug/profile builds get
+         this injected automatically by the Flutter tooling, but a release APK
+         does not - without this, every http/https call silently fails. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 13+ requires this to show any notification, including FCM push
+         notifications - without it, requestPermission() in main.dart is a no-op
+         and notifications never appear. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Used to auto-fill City/Area when signing up as a provider and to
+         find nearby services. Coarse is enough for city/area lookup. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <application
-        android:label="lib"
+        android:label="7ajtak"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

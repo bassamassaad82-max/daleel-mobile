@@ -102,12 +102,12 @@ class _PlaceEditScreenState extends State<PlaceEditScreen> {
   }
 
   Future<void> _pickCoverImage() async {
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85);
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, maxHeight: 1600, imageQuality: 80);
     if (picked != null) setState(() => _pickedCoverImage = picked);
   }
 
   Future<void> _pickGalleryImages() async {
-    final picked = await ImagePicker().pickMultiImage(imageQuality: 85);
+    final picked = await ImagePicker().pickMultiImage(maxWidth: 1600, maxHeight: 1600, imageQuality: 80);
     if (picked.isNotEmpty) setState(() => _pickedGalleryImages = [..._pickedGalleryImages, ...picked]);
   }
 
