@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'shop_card_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart' as pkg_provider;
@@ -65,7 +66,7 @@ class _SellerCarsScreenState extends State<SellerCarsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('My car listings')),
+      appBar: AppBar(title: const Text('My car listings'), actions: [IconButton(tooltip: 'My QR card · بطاقتي', icon: const Icon(Icons.qr_code_2), onPressed: () => openShopCard(context))]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: !_isVerified
             ? null
