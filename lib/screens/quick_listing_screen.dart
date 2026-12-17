@@ -40,6 +40,7 @@ class _QuickListingScreenState extends State<QuickListingScreen> {
   final _area = TextEditingController();
   final _price = TextEditingController();
   final _phone = TextEditingController();
+  final _description = TextEditingController();
   final _office = TextEditingController();
   final _year = TextEditingController();
   final _mileage = TextEditingController();
@@ -74,7 +75,7 @@ class _QuickListingScreenState extends State<QuickListingScreen> {
 
   @override
   void dispose() {
-    for (final c in [_title, _area, _price, _phone, _office, _year, _mileage, _guests]) {
+    for (final c in [_title, _description, _area, _price, _phone, _office, _year, _mileage, _guests]) {
       c.dispose();
     }
     super.dispose();
@@ -183,7 +184,7 @@ class _QuickListingScreenState extends State<QuickListingScreen> {
 
   Future<({int id, String title, bool isLive})> _create(AuthState auth) async {
     final area = _area.text.trim();
-    final price = parsePrice(_price.text)!;
+    final price = parsePrice(_price.text) ?? 0;
     final phone = auth.phone;
 
     switch (_kind) {
@@ -267,6 +268,7 @@ class _QuickListingScreenState extends State<QuickListingScreen> {
           marketplaceSubCategoryId: _subCategoryId!,
           subCategoryName: '',
           title: _title.text.trim(),
+          description: _description.text.trim().isEmpty ? null : _description.text.trim(),
           condition: _condition,
           priceUsd: price,
           area: area,
@@ -306,7 +308,7 @@ class _QuickListingScreenState extends State<QuickListingScreen> {
       Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)));
 
   Widget _field(String label, TextEditingController controller,
-      {String? hint, TextInputType? keyboard, String? Function(String)? check}) {
+      {String? hint, TextInputType? keyboard, int maxLines = 1, String? Function(String)? check}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -316,6 +318,8 @@ class _QuickListingScreenState extends State<QuickListingScreen> {
           TextFormField(
             controller: controller,
             keyboardType: keyboard,
+            maxLines: maxLines,
+            minLines: maxLines > 1 ? 3 : null,
             decoration: InputDecoration(hintText: hint, border: const OutlineInputBorder(), filled: true, fillColor: Colors.white),
             validator: check == null ? null : (v) => check((v ?? '').trim()),
           ),
@@ -417,7 +421,8 @@ class _QuickListingScreenState extends State<QuickListingScreen> {
         ];
       case ListingKind.item:
         return [
-          _field('اسم الغرض', _title, hint: 'مثلاً: آلة قهوة، iPhone 13', check: (v) => _required(v, 'اكتب ماذا تبيع')),
+          _field('العنوان', _title, hint: 'مثلاً: آلة قهوة، أو: مساحة دراسة', check: (v) => _required(v, 'اكتب العنوان')),
+          _field('التفاصيل (اختياري: الوصف، الأسعار، العنوان)', _description, keyboard: TextInputType.multiline, maxLines: 6, check: (v) => null),
           _dropdown(
               'الفئة',
               _subCategoryId,
@@ -439,7 +444,13 @@ class _QuickListingScreenState extends State<QuickListingScreen> {
     }
   }
 
+  /// "Services & Offers" listings don't need a price (it may be per day / week / month and is on the picture).
+  bool get _isServiceOffer =>
+      _kind == ListingKind.item &&
+      _categories.any((c) => c.name == 'Services & Offers' && c.subCategories.any((s) => s.id == _subCategoryId));
+
   String get _priceLabel => switch (_kind) {
+        ListingKind.item when _isServiceOffer => 'السعر (اختياري - اكتبه في الصورة)',
         ListingKind.stay => 'سعر الليلة (\$)',
         ListingKind.property when _deal == 'ForRent' => 'الإيجار الشهري (\$)',
         _ => 'السعر (\$)',
@@ -463,6 +474,7 @@ class _QuickListingScreenState extends State<QuickListingScreen> {
                   ..._kindFields(),
                   _field('المنطقة', _area, hint: 'مثلاً: الميناء', check: (v) => _required(v, 'اكتب المنطقة')),
                   _field(_priceLabel, _price, keyboard: const TextInputType.numberWithOptions(decimal: true), check: (v) {
+                    if (_isServiceOffer && v.trim().isEmpty) return null;
                     final n = parsePrice(v);
                     return n == null || n < 1 || n > 99999999 ? 'اكتب السعر' : null;
                   }),

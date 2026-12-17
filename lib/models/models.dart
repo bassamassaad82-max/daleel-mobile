@@ -26,6 +26,8 @@ class ProviderSearchResult {
   final bool isAvailableNow;
   final List<String> categoryNames;
   final List<String> categoryNamesAr;
+  final List<String> serviceTitles;
+  final double? fromPriceUsd;
 
   ProviderSearchResult({
     required this.providerProfileId,
@@ -41,6 +43,8 @@ class ProviderSearchResult {
     required this.isAvailableNow,
     this.categoryNames = const [],
     this.categoryNamesAr = const [],
+    this.serviceTitles = const [],
+    this.fromPriceUsd,
   });
 
   factory ProviderSearchResult.fromJson(Map<String, dynamic> json) => ProviderSearchResult(
@@ -57,6 +61,8 @@ class ProviderSearchResult {
         isAvailableNow: json['isAvailableNow'] ?? false,
         categoryNames: (json['categoryNames'] as List?)?.map((e) => e.toString()).toList() ?? const [],
         categoryNamesAr: (json['categoryNamesAr'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+        serviceTitles: (json['serviceTitles'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+        fromPriceUsd: (json['fromPriceUsd'] as num?)?.toDouble(),
       );
 }
 

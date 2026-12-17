@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 /// album, and should behave identically.
 class PhotoCarousel extends StatefulWidget {
   final List<String> imageUrls;
-  const PhotoCarousel({super.key, required this.imageUrls});
+  final double height;
+  final BoxFit fit;
+  const PhotoCarousel({super.key, required this.imageUrls, this.height = 200, this.fit = BoxFit.cover});
 
   @override
   State<PhotoCarousel> createState() => _PhotoCarouselState();
@@ -27,7 +29,7 @@ class _PhotoCarouselState extends State<PhotoCarousel> {
     return Column(
       children: [
         SizedBox(
-          height: 200,
+          height: widget.height,
           child: PageView.builder(
             controller: _controller,
             onPageChanged: (i) => setState(() => _index = i),
@@ -36,7 +38,7 @@ class _PhotoCarouselState extends State<PhotoCarousel> {
               onTap: () => _openFullscreen(i),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: Image.network(widget.imageUrls[i], fit: BoxFit.cover, width: double.infinity),
+                child: Image.network(widget.imageUrls[i], fit: widget.fit, width: double.infinity),
               ),
             ),
           ),

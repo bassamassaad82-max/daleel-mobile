@@ -322,7 +322,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                           ClipRRect(
                                             borderRadius: BorderRadius.circular(8),
                                             child: imageUrl != null
-                                                ? Image.network(imageUrl, width: 90, height: 70, fit: BoxFit.cover)
+                                                ? Image.network(imageUrl, width: 90, height: 70,
+                                                    fit: m.categoryName == 'Services & Offers' ? BoxFit.contain : BoxFit.cover)
                                                 : Container(
                                                     width: 90,
                                                     height: 70,
@@ -338,8 +339,11 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                                 Text(m.title, style: const TextStyle(fontWeight: FontWeight.bold)),
                                                 Text('${m.subCategoryName} · ${m.area} · ${m.condition}',
                                                     style: const TextStyle(fontSize: 12)),
-                                                Text('\$${m.priceUsd.toStringAsFixed(0)}',
-                                                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                                                if (m.priceUsd > 0)
+                                                  Text('\$${m.priceUsd.toStringAsFixed(0)}',
+                                                      style: const TextStyle(fontWeight: FontWeight.bold))
+                                                else
+                                                  const Text('السعر بالصورة · Price in the picture', style: TextStyle(fontSize: 12)),
                                               ],
                                             ),
                                           ),
@@ -372,7 +376,10 @@ class MarketplaceDetailsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (images.isNotEmpty) PhotoCarousel(imageUrls: images),
+          if (images.isNotEmpty)
+            m.categoryName == 'Services & Offers'
+                ? PhotoCarousel(imageUrls: images, height: 440, fit: BoxFit.contain)
+                : PhotoCarousel(imageUrls: images),
           const SizedBox(height: 12),
           Text(m.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           Text(m.area, style: const TextStyle(color: Colors.grey)),
@@ -383,7 +390,10 @@ class MarketplaceDetailsScreen extends StatelessWidget {
             Chip(label: Text(m.condition)),
           ]),
           const SizedBox(height: 12),
-          Text('\$${m.priceUsd.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+          if (m.priceUsd > 0)
+            Text('\$${m.priceUsd.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18))
+          else
+            const Text('السعر بالصورة · Price in the picture', style: TextStyle(fontWeight: FontWeight.w600)),
           if (m.description != null && m.description!.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(m.description!),

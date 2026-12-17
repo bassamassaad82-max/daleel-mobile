@@ -25,10 +25,17 @@ IconData _categoryIcon(String name) {
       return Icons.format_paint;
     case 'AC & Refrigeration':
       return Icons.ac_unit;
+    case 'Manicure & Pedicure':
     case 'Manicure':
       return Icons.back_hand;
     case 'Pedicure':
       return Icons.spa;
+    case 'Wrought Iron':
+      return Icons.hardware;
+    case 'Tiling':
+      return Icons.grid_on;
+    case 'Upholstery':
+      return Icons.weekend;
     case 'Hairdressing':
       return Icons.content_cut;
     case 'Makeup':
@@ -302,6 +309,16 @@ class _SearchScreenState extends State<SearchScreen> {
                                                 maxLines: 2,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.primary),
+                                              ),
+                                            ),
+                                          if (r.serviceTitles.isNotEmpty)
+                                            Padding(
+                                              padding: const EdgeInsets.only(bottom: 2),
+                                              child: Text(
+                                                '${r.serviceTitles.join(' · ')}${r.fromPriceUsd != null ? ' — from \$${r.fromPriceUsd!.toStringAsFixed(r.fromPriceUsd! % 1 == 0 ? 0 : 2)}' : ''}',
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(fontSize: 12.5),
                                               ),
                                             ),
                                           Text('${r.city}${r.area.isNotEmpty ? " - ${r.area}" : ""}'

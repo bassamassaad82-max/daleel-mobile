@@ -405,6 +405,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ? '${p.categoryNames[i]} · ${p.categoryNamesAr[i]}'
                                       : p.categoryNames[i]).join('\n')
                               : p.city,
+                          price: p.fromPriceUsd == null ? null : 'from \$${p.fromPriceUsd!.toStringAsFixed(p.fromPriceUsd! % 1 == 0 ? 0 : 2)}',
+                          offer: p.serviceTitles.take(2).join(' · '),
                           meta: p.area.isNotEmpty ? p.area : p.city,
                           image: _img(p.profilePhotoUrl),
                           contain: true,
@@ -413,9 +415,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 _feedSection('Latest in Marketplace', 'أحدث المعروضات', Icons.shopping_bag_outlined, (_) => const MarketplaceScreen(),
                     _feedMarket.map((m) => _FeedCardData(
                           title: m.title,
-                          price: '\$${m.priceUsd.toStringAsFixed(m.priceUsd % 1 == 0 ? 0 : 2)}',
+                          price: m.priceUsd > 0 ? '\$${m.priceUsd.toStringAsFixed(m.priceUsd % 1 == 0 ? 0 : 2)}' : null,
                           meta: m.area,
                           image: _img(m.coverImageUrl),
+                          contain: m.categoryName == 'Services & Offers',
                           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MarketplaceDetailsScreen(listing: m))),
                         )).toList()),
                 _feedSection('Latest cars', 'أحدث السيارات', Icons.directions_car_outlined, (_) => const CarsScreen(),
@@ -527,10 +530,11 @@ class _FeedCardData {
   final String? subtitle;
   final String? price;
   final String? meta;
+  final String? offer;
   final String? image;
   final bool contain; // show the whole photo (providers: logos/posters) instead of cropping
   final VoidCallback onTap;
-  _FeedCardData({required this.title, this.subtitle, this.price, this.meta, this.image, this.contain = false, required this.onTap});
+  _FeedCardData({required this.title, this.subtitle, this.price, this.meta, this.offer, this.image, this.contain = false, required this.onTap});
 }
 
 /// One card in a horizontally scrolling "Latest" row on the home screen.
@@ -569,6 +573,8 @@ class _FeedCard extends StatelessWidget {
                     if (data.price != null)
                       Text(data.price!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
                     Text(data.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.25)),
+                    if (data.offer != null && data.offer!.isNotEmpty)
+                      Text(data.offer!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF37474F))),
                     if (data.subtitle != null && data.subtitle!.isNotEmpty)
                       Text(data.subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF0F766E), fontWeight: FontWeight.w600)),
                     if (data.meta != null && data.meta!.isNotEmpty)

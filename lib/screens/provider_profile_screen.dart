@@ -7,6 +7,7 @@ import '../config.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
 import 'provider_card_screen.dart';
+import '../listing_kind.dart';
 
 String? _fullUrl(String? url) {
   if (url == null) return null;
@@ -260,6 +261,20 @@ class _ProviderProfileScreenState extends State<ProviderProfileScreen> {
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
+                      Card(
+                        color: const Color(0xFFFFF7E6),
+                        child: ListTile(
+                          leading: const CircleAvatar(
+                            backgroundColor: Color(0xFFF59E0B),
+                            child: Icon(Icons.campaign, color: Colors.white),
+                          ),
+                          title: const Text('انشر عرضاً في السوق · Post an offer'),
+                          subtitle: const Text('Text, price and pictures - shown in the Marketplace'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => openAddListing(context, ListingKind.item),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       Center(
                         child: GestureDetector(
                           onTap: _pickProfilePhoto,

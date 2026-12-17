@@ -17,7 +17,7 @@ enum ListingKind {
   service(Icons.design_services_outlined, 'أضف خدمة أو صور أعمالك', 'Add a service or photos', 'سباكة، كهرباء، مكياج، تدريس وغيرها', 'تقديم خدمة'),
   stay(Icons.house_outlined, 'أضف إقامة قصيرة', 'Add a short stay', 'غرفة أو شقة بالليلة', 'إضافة إقامة قصيرة'),
   car(Icons.directions_car_outlined, 'أضف سيارة', 'Add a car', 'سيارة للبيع', 'إضافة سيارة'),
-  item(Icons.shopping_bag_outlined, 'أضف غرضاً للبيع', 'Add an item', 'هاتف، أثاث، أجهزة وغيرها', 'إضافة غرض للبيع');
+  item(Icons.shopping_bag_outlined, 'أضف غرضاً أو عرضاً', 'Add an item or offer', 'أغراض للبيع أو عروض خدمات', 'إضافة غرض أو عرض');
 
   const ListingKind(this.icon, this.addAr, this.addEn, this.hintAr, this.stepAr);
   final IconData icon;

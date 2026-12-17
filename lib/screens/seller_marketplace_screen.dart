@@ -130,7 +130,7 @@ class _SellerMarketplaceScreenState extends State<SellerMarketplaceScreen> {
                                                 children: [
                                                   Text(m.title, style: const TextStyle(fontWeight: FontWeight.bold)),
                                                   Text('${m.subCategoryName} · ${m.area}', style: const TextStyle(fontSize: 12)),
-                                                  Text('\$${m.priceUsd.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                                                  if (m.priceUsd > 0) Text('\$${m.priceUsd.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold)),
                                                   const SizedBox(height: 4),
                                                   _statusBadge(m),
                                                 ],
