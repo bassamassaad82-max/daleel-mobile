@@ -1,0 +1,50 @@
+# Codemagic CI: builds the Flutter iOS app on a cloud Mac and uploads it to
+# App Store Connect (TestFlight), so no local Mac is needed.
+# Setup steps: see docs/IOS_PUBLISHING.md in the main project.
+workflows:
+  ios-release:
+    name: 7ajtak iOS release
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: Codemagic   # name of the App Store Connect API key added in Codemagic > Teams > Integrations
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: hajtak.tripocode
+      vars:
+        BUNDLE_ID: "hajtak.tripocode"
+        # Set in Codemagic > App > Environment variables (secure):
+        #   GOOGLE_SERVICE_INFO_PLIST_BASE64  = base64 of ios/Runner/GoogleService-Info.plist
+        # Set the numeric Apple ID of the app (App Store Connect > App Information):
+        APP_STORE_APPLE_ID: "6821581418"
+    scripts:
+      - name: Write GoogleService-Info.plist (Firebase push)
+        script: |
+          if [ -n "$GOOGLE_SERVICE_INFO_PLIST_BASE64" ]; then
+            echo "$GOOGLE_SERVICE_INFO_PLIST_BASE64" | base64 --decode > ios/Runner/GoogleService-Info.plist
+          fi
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Install CocoaPods
+        script: |
+          cd ios
+          pod install
+      - name: Apply signing profiles to Xcode project
+        script: xcode-project use-profiles
+      - name: Build signed IPA
+        script: |
+          flutter build ipa \
+            --build-name=1.0.0 \
+            --build-number=$(($(app-store-connect get-latest-app-store-build-number "$APP_STORE_APPLE_ID") + 1)) \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
