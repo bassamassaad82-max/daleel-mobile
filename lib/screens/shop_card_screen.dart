@@ -168,16 +168,11 @@ class _ShopCardScreenState extends State<ShopCardScreen> {
 /// Opens the signed-in seller's / agent's / host's QR card (all their items).
 void openShopCard(BuildContext context) {
   final auth = pkg_provider.Provider.of<AuthState>(context, listen: false);
-  final parts = <String>[
-    if (auth.isSeller) 'سيارات · السوق',
-    if (auth.isAgent) 'عقارات',
-    if (auth.isHost) 'إقامات',
-  ];
   Navigator.of(context).push(MaterialPageRoute(
     builder: (_) => ShopCardScreen(
       name: auth.fullName ?? '',
       url: '${ApiConfig.baseUrl}/shop/${auth.userId}',
-      subtitle: parts.join(' • '),
+      subtitle: '',
     ),
   ));
 }
