@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart' as pkg_provider;
 import '../auth_state.dart';
-import 'login_screen.dart';
+import 'home_screen.dart';
 
 /// In-app account deletion (required by Apple App Store guideline 5.1.1(v) and
 /// Google Play policy). The user confirms with their password; the server
@@ -58,7 +58,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
         const SnackBar(content: Text('Your account has been deleted.')),
       );
       Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const LoginScreen()), (route) => false);
+          MaterialPageRoute(builder: (_) => const HomeScreen()), (route) => false);
     } catch (e) {
       if (!mounted) return;
       setState(() {

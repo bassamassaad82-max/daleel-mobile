@@ -18,6 +18,7 @@ import '../screens/provider_profile_screen.dart';
 import '../screens/host_rentals_screen.dart';
 import '../screens/join_screen.dart';
 import '../screens/login_screen.dart';
+import '../screens/home_screen.dart';
 import '../screens/profile_completion_screen.dart';
 import '../screens/search_screen.dart';
 import '../screens/add_role_screen.dart';
@@ -294,7 +295,7 @@ class AppDrawer extends StatelessWidget {
                   await auth.logout();
                   if (!context.mounted) return;
                   Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(builder: (_) => const LoginScreen()), (route) => false);
+                      MaterialPageRoute(builder: (_) => const HomeScreen()), (route) => false);
                 },
               )
             else
